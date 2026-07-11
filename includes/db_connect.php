@@ -4,13 +4,16 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-$servername = "localhost";
-$username = "root"; // Default XAMPP username
-$password = "";     // Default XAMPP password is empty
-$dbname = "food_order_db";
+// Load database credentials from Environment Variables (useful for cloud hosts like Render)
+// Default to local XAMPP configuration if environment variables are not set
+$servername = getenv('DB_HOST') ?: "localhost";
+$username = getenv('DB_USER') ?: "root";
+$password = getenv('DB_PASSWORD') !== false ? getenv('DB_PASSWORD') : (getenv('DB_PASS') !== false ? getenv('DB_PASS') : "");
+$dbname = getenv('DB_NAME') ?: "food_order_db";
+$port = getenv('DB_PORT') ? intval(getenv('DB_PORT')) : 3306;
 
 // Create connection
-$conn = new mysqli($servername, $username, $password, $dbname);
+$conn = new mysqli($servername, $username, $password, $dbname, $port);
 
 // Check connection
 if ($conn->connect_error) {
