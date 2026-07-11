@@ -10,6 +10,9 @@ RUN a2enmod rewrite
 RUN a2dismod mpm_event mpm_worker || true
 RUN a2enmod mpm_prefork
 
+# Diagnostics: Print enabled modules to the build log
+RUN apache2ctl -M || true
+
 # Copy project files
 COPY . /var/www/html/
 
