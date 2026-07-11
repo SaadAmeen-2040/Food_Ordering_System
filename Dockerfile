@@ -3,10 +3,10 @@ FROM php:8.2-apache
 # Install PHP extensions
 RUN docker-php-ext-install mysqli pdo pdo_mysql
 
-# Fix Railway "More than one MPM loaded" error
-# The php:8.2-apache base image loads mpm_event by default.
-# We must disable conflicting MPMs and ensure only mpm_prefork is loaded.
-RUN a2dismod mpm_event mpm_worker || true && \
+# Fix "More than one MPM loaded" error by explicitly removing conflicting MPM modules
+# The php:8.2-apache image may have mpm_event and mpm_worker symlinks in mods-enabled
+RUN rm -f /etc/apache2/mods-enabled/mpm_event.load && \
+    rm -f /etc/apache2/mods-enabled/mpm_worker.load && \
     a2enmod mpm_prefork
 
 # Enable Apache rewrite module
