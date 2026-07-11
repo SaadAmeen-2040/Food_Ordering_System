@@ -6,6 +6,10 @@ RUN docker-php-ext-install mysqli pdo pdo_mysql
 # Enable Apache rewrite module
 RUN a2enmod rewrite
 
+# Fix Railway "More than one MPM loaded" error by explicitly disabling conflicting MPMs
+RUN a2dismod mpm_event mpm_worker || true
+RUN a2enmod mpm_prefork
+
 # Copy project files
 COPY . /var/www/html/
 
