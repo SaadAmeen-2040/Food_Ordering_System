@@ -1,11 +1,16 @@
 # Use the official PHP 8.2 Apache base image
 FROM php:8.2-apache
 
-# Disable all MPM modules except mpm_prefork to avoid "More than one MPM loaded" error
-RUN a2dismod mpm_event mpm_worker || true
+# First, disable all conflicting MPM modules before Apache starts
+# Remove symbolic links in mods-enabled that point to conflicting MPMs
+RUN rm -f /etc/apache2/mods-enabled/mpm_event.load \
+    && rm -f /etc/apache2/mods-enabled/mpm_event.conf \
+    && rm -f /etc/apache2/mods-enabled/mpm_worker.load \
+    && rm -f /etc/apache2/mods-enabled/mpm_worker.conf
 
-# Enable mpm_prefork (default for Apache with PHP)
-RUN a2enmod mpm_prefork
+# Ensure mpm_prefork is enabled
+RUN ln -sf /etc/apache2/mods-available/mpm_prefork.load /etc/apache2/mods-enabled/mpm_prefork.load \
+    && ln -sf /etc/apache2/mods-available/mpm_prefork.conf /etc/apache2/mods-enabled/mpm_prefork.conf
 
 # Install the MySQLi PHP extension required for database connectivity
 RUN docker-php-ext-install mysqli && docker-php-ext-enable mysqli
