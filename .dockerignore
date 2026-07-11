@@ -1,0 +1,12 @@
+.git
+.gitignore
+.env
+.dockerignore
+Dockerfile
+README.md
+sql/
+uploads/
+*.log
+*.zip
+*.rar
+tmp/
