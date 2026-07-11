@@ -1,5 +1,6 @@
-CREATE DATABASE IF NOT EXISTS food_order_db;
-USE food_order_db;
+-- CREATE DATABASE IF NOT EXISTS food_order_db;
+-- USE food_order_db;
+
 
 -- Users Table
 CREATE TABLE IF NOT EXISTS users (
