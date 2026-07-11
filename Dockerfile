@@ -1,41 +1,41 @@
-# Use Debian with PHP and Apache - more control over what gets installed
-FROM debian:bookworm
+# Use official PHP 8.2 Apache image
+FROM php:8.2-apache
 
-# Install Apache and PHP 8.2
-RUN apt-get update && apt-get install -y \
-    apache2 \
-    php8.2 \
-    php8.2-mysqli \
-    php8.2-common \
-    libapache2-mod-php8.2 \
-    && apt-get clean \
-    && rm -rf /var/lib/apt/lists/*
+# Install MySQLi extension
+RUN docker-php-ext-install mysqli && docker-php-ext-enable mysqli
 
-# Enable Apache modules
-RUN a2enmod php8.2 \
-    && a2enmod rewrite \
-    && a2enmod dir \
-    && a2enmod mime
+# Enable required Apache modules
+RUN a2enmod rewrite
 
-# Disable mpm_event and worker if they exist, keep only prefork
-RUN a2dismod mpm_event mpm_worker 2>/dev/null || true
+# Remove any problematic MPM configurations from the base image
+# Disable mpm_event if it exists
+RUN a2dismod mpm_event 2>/dev/null || true
+
+# Disable mpm_worker if it exists  
+RUN a2dismod mpm_worker 2>/dev/null || true
+
+# Explicitly ensure only mpm_prefork is enabled
 RUN a2enmod mpm_prefork
 
-# Copy the project files to the Apache web root
+# Create Apache config to listen on the PORT environment variable
+RUN echo "Listen 80" > /etc/apache2/ports.conf
+
+# Copy application files
 COPY . /var/www/html/
 
-# Set correct permissions
-RUN chown -R www-data:www-data /var/www/html/ \
-    && chmod -R 755 /var/www/html/
+# Set permissions for Apache
+RUN chown -R www-data:www-data /var/www/html/ && \
+    chmod -R 755 /var/www/html/
 
-# Enable the default Apache site
+# Enable default site
 RUN a2ensite 000-default
 
-# Create Apache PID directory
-RUN mkdir -p /var/run/apache2
+WORKDIR /var/www/html
 
-WORKDIR /var/www/html/
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+    CMD curl -f http://localhost/index.php || exit 1
 
 # Start Apache in foreground
-CMD ["apache2ctl", "-D", "FOREGROUND"]
+CMD ["apache2-foreground"]
 
