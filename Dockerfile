@@ -1,32 +1,41 @@
-# Use the official PHP 8.2 Apache base image
-FROM php:8.2-apache
+# Use Debian with PHP and Apache - more control over what gets installed
+FROM debian:bookworm
 
-# First, disable all conflicting MPM modules before Apache starts
-# Remove symbolic links in mods-enabled that point to conflicting MPMs
-RUN rm -f /etc/apache2/mods-enabled/mpm_event.load \
-    && rm -f /etc/apache2/mods-enabled/mpm_event.conf \
-    && rm -f /etc/apache2/mods-enabled/mpm_worker.load \
-    && rm -f /etc/apache2/mods-enabled/mpm_worker.conf
+# Install Apache and PHP 8.2
+RUN apt-get update && apt-get install -y \
+    apache2 \
+    php8.2 \
+    php8.2-mysqli \
+    php8.2-common \
+    libapache2-mod-php8.2 \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
 
-# Ensure mpm_prefork is enabled
-RUN ln -sf /etc/apache2/mods-available/mpm_prefork.load /etc/apache2/mods-enabled/mpm_prefork.load \
-    && ln -sf /etc/apache2/mods-available/mpm_prefork.conf /etc/apache2/mods-enabled/mpm_prefork.conf
+# Enable Apache modules
+RUN a2enmod php8.2 \
+    && a2enmod rewrite \
+    && a2enmod dir \
+    && a2enmod mime
 
-# Install the MySQLi PHP extension required for database connectivity
-RUN docker-php-ext-install mysqli && docker-php-ext-enable mysqli
+# Disable mpm_event and worker if they exist, keep only prefork
+RUN a2dismod mpm_event mpm_worker 2>/dev/null || true
+RUN a2enmod mpm_prefork
 
-# Enable Apache mod_rewrite (useful for .htaccess and custom routing)
-RUN a2enmod rewrite
-
-# Copy the project files to the default Apache web root
+# Copy the project files to the Apache web root
 COPY . /var/www/html/
 
-# Set correct permissions so Apache (www-data) can read/write files and handle uploads
-RUN chown -R www-data:www-data /var/www/html/
+# Set correct permissions
+RUN chown -R www-data:www-data /var/www/html/ \
+    && chmod -R 755 /var/www/html/
 
-# Set working directory
+# Enable the default Apache site
+RUN a2ensite 000-default
+
+# Create Apache PID directory
+RUN mkdir -p /var/run/apache2
+
 WORKDIR /var/www/html/
 
-# Start Apache in the foreground (Railway will handle port assignment)
-CMD ["apache2-foreground"]
+# Start Apache in foreground
+CMD ["apache2ctl", "-D", "FOREGROUND"]
 
